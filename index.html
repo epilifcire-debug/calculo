@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Combinações</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #020617;
+      padding: 24px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    }
+    h1 { text-align:center; }
+    label { margin-top: 10px; display:block; }
+    input, button {
+      width:100%;
+      margin-top:6px;
+      padding:10px;
+      border-radius:8px;
+      border:none;
+    }
+    input { background:#1e293b; color:#fff; }
+    button { background:#22c55e; font-weight:bold; cursor:pointer; }
+    button:hover { background:#16a34a; }
+    table {
+      width:100%;
+      margin-top:16px;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    th, td { border:1px solid #334155; padding:6px; text-align:center; }
+    th { background:#020617; }
+    .actions { display:flex; gap:10px; margin-top:12px; }
+    .error { color:#f87171; margin-top:10px; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>Combinações possíveis</h1>
+
+  <label>Valor total</label>
+  <input id="total" type="number" placeholder="Ex: 4100">
+
+  <label>Valores permitidos (vírgula)</label>
+  <input id="values" type="text" placeholder="130,140,150,160">
+
+  <button onclick="calcular()">Calcular todas</button>
+
+  <div class="actions">
+    <button onclick="exportCSV()">Exportar CSV</button>
+    <button onclick="exportExcel()">Exportar Excel</button>
+  </div>
+
+  <div id="error" class="error"></div>
+
+  <table id="table" style="display:none">
+    <thead><tr id="header"></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+</div>
+
+<script>
+let resultados = [];
+
+function calcular() {
+  const total = parseInt(totalInput.value);
+  const valores = valuesInput.value.split(',').map(v=>parseInt(v.trim())).filter(v=>!isNaN(v));
+  resultados = [];
+
+  error.textContent = '';
+  table.style.display = 'none';
+
+  if (!total || valores.length === 0) {
+    error.textContent = 'Preencha corretamente.';
+    return;
+  }
+
+  valores.sort((a,b)=>b-a);
+
+  function backtrack(index, restante, combo) {
+    if (index === valores.length) {
+      if (restante === 0) resultados.push({...combo});
+      return;
+    }
+
+    const v = valores[index];
+    for (let i = 0; i <= Math.floor(restante / v); i++) {
+      combo[v] = i;
+      backtrack(index+1, restante - i*v, combo);
+    }
+  }
+
+  backtrack(0, total, {});
+
+  if (resultados.length === 0) {
+    error.textContent = 'Nenhuma combinação encontrada.';
+    return;
+  }
+
+  montarTabela(valores);
+}
+
+function montarTabela(valores) {
+  header.innerHTML = valores.map(v=>`<th>${v}</th>`).join('') + '<th>Total itens</th>';
+  body.innerHTML = '';
+
+  resultados.forEach(r => {
+    let totalItens = 0;
+    const row = valores.map(v => {
+      const q = r[v] || 0;
+      totalItens += q;
+      return `<td>${q}</td>`;
+    }).join('');
+
+    body.innerHTML += `<tr>${row}<td>${totalItens}</td></tr>`;
+  });
+
+  table.style.display = 'table';
+}
+
+function exportCSV() {
+  if (resultados.length === 0) return;
+  let csv = header.innerText.replace(/\t/g, ',') + '\n';
+  body.querySelectorAll('tr').forEach(tr => {
+    csv += [...tr.children].map(td=>td.innerText).join(',') + '\n';
+  });
+  download(csv, 'combinacoes.csv', 'text/csv');
+}
+
+function exportExcel() {
+  if (resultados.length === 0) return;
+  let xls = `<table>${table.innerHTML}</table>`;
+  download(xls, 'combinacoes.xls', 'application/vnd.ms-excel');
+}
+
+function download(content, fileName, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = fileName;
+  a.click();
+}
+
+const totalInput = document.getElementById('total');
+const valuesInput = document.getElementById('values');
+const error = document.getElementById('error');
+const table = document.getElementById('table');
+const header = document.getElementById('header');
+const body = document.getElementById('body');
+</script>
+</body>
+</html>
